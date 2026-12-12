@@ -5,6 +5,7 @@ import {
   pluginReadmePageUrl
 } from '../../../../../shared/plugins/catalog/plugin-repository-link'
 import {
+  isSameGitRepository,
   isSamePluginSource,
   pluginSourceLabel
 } from '../../../../../shared/plugins/catalog/plugin-marketplace'
@@ -86,13 +87,18 @@ export function pluginAuthorGithubUrl(entry: PluginListEntry): string | null {
   return url.hostname === 'github.com' ? `https://github.com/${url.pathname.split('/')[1]}` : null
 }
 
-/** README links use the fetched repository and commit, including a mirror's own directory. */
+/** README links use the repository the Repository link shows; its path applies only to the fetched source. */
 export function pluginSourceReadmeUrl(entry: PluginListEntry): string | null {
   const location = entry.installed ? installedGitLocation(entry) : entry.listing?.source
   const commit =
     entry.installed?.source?.resolvedCommit ??
     (!entry.installed ? entry.listing?.release?.commit : null)
-  return location && commit
-    ? pluginReadmePageUrl({ gitUrl: location.url, path: location.path, commit })
+  const gitUrl = pluginSourceGitUrl(entry)
+  return location && gitUrl && commit
+    ? pluginReadmePageUrl({
+        gitUrl,
+        path: isSameGitRepository(gitUrl, location.url) ? location.path : undefined,
+        commit
+      })
     : null
 }
