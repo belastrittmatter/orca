@@ -47,6 +47,7 @@ export function SelectionAddToChatPopover({
     }
     let selectionChanged = false
     let timer: number | undefined
+    let mouseUpTimer: number | undefined
     // The offered text, mirrored here so a selection change can compare it outside a state updater.
     let offered: string | null = null
     const show = (next: QuoteRequest | null): void => {
@@ -55,6 +56,7 @@ export function SelectionAddToChatPopover({
     }
     const close = (): void => {
       window.clearTimeout(timer)
+      window.clearTimeout(mouseUpTimer)
       show(null)
     }
     const onPointerDown = (event: PointerEvent): void => {
@@ -99,10 +101,10 @@ export function SelectionAddToChatPopover({
     }
     const onMouseUp = (event: MouseEvent): void => {
       if (event.button === 0) {
-        offer(
-          { x: event.clientX, y: event.clientY },
-          event.detail === 2 ? DOUBLE_CLICK_SETTLE_MS : 0
-        )
+        const point = { x: event.clientX, y: event.clientY }
+        const delay = event.detail === 2 ? DOUBLE_CLICK_SETTLE_MS : 0
+        // Why: a trackpad tap releases before the queued selectionchange has run.
+        mouseUpTimer = window.setTimeout(() => offer(point, delay), 0)
       }
     }
     const onKeyUp = (): void => offer(null)
